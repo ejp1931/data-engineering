@@ -1,0 +1,15 @@
+#Python and build clutter
+__pycache__/
+*.py[cod]
+*$py.class
+
+#environment
+.env/
+
+#data files
+data/input/*.csv
+data/output/*.csv
+logs/*.log
+
+#IDE
+.vscode
