@@ -18,18 +18,3 @@ class Config:
     #deliverable outputs
     CLEAN_DATA_FILE = OUTPUT_DIR / "cleaned_member_data.csv"
     REPORT_FILE = OUTPUT_DIR / "report.txt"
-
-    #validating input columns
-    INPUT_VALIDATION = {
-        'required_cols_info' : ['member_id', 'first_name', 'last_name'],
-        'required_cols_paid' : ['member_id', 'paid_amount']
-    }
-
-    #output table info
-    OUTPUT_COLUMNS = [
-        'member_id',
-        'full_name',
-        'paid_amount'
-    ]
-
-    
