@@ -1,5 +1,10 @@
 import pandas as pd
 from typing import List, Set, Tuple
+import logging
+'''
+DATA CLEANER
+used to clean data represented in memberInfo and memberPaidInfo
+'''
 class DataCleaner:
 
     '''
@@ -10,8 +15,10 @@ class DataCleaner:
     Return:
         cleaned DataFrame
     '''
-    @staticmethod
-    def clean_name_conflicts(df: pd.DataFrame, id_col: str, name_cols: List) -> pd.DataFrame:
+    def __init__(self, logger: logging.Logger):
+        self.logger = logger
+
+    def clean_name_conflicts(self, df: pd.DataFrame, id_col: str, name_cols: List) -> pd.DataFrame:
         #list of duplicate values under col in the df
         df = df.copy()
         df['full_name'] = df[name_cols].astype(str).agg(" ".join, axis=1)
@@ -19,9 +26,9 @@ class DataCleaner:
         #if no duplicates
         
         if(len(duplicateIds) == 0):
-            print(f'No duplicates found in {id_col}')
+            self.logger.info(f'No duplicates found in {id_col}')
             return df
-        print(f'Duplicates found: \n{duplicateIds}')
+        self.logger.warning(f'Duplicates found: \n{duplicateIds}')
 
         ids_to_remove = []
         #for all duplicates, if the names dont match remove both. If they do, keep the first
@@ -30,16 +37,16 @@ class DataCleaner:
             unique_names = id_rows['full_name'].nunique()
 
             if(unique_names > 1):
-                print(f'Name conflicts found for {id_col}:{dupe_id} - removing all entries')
+                self.logger.warning(f'Name conflicts found for {id_col}:{dupe_id} - removing all entries')
                 ids_to_remove.append(dupe_id)
             else:
-                print(f'Duplicate {id_col} found for {dupe_id}')
+                self.logger.warning(f'Duplicate {id_col} found for {dupe_id}')
                 duplicates = id_rows.index[1:]
                 df = df.drop(duplicates)
         #removing necessary ids
         if(len(ids_to_remove) > 0):
             df = df[~df[id_col].isin(ids_to_remove)]
-            print(f'Removed {len(ids_to_remove)} {id_col}s with name conflicts')
+            self.logger.info(f'Removed {len(ids_to_remove)} {id_col}s with name conflicts')
         
         df = df.drop('full_name', axis=1)
 
@@ -55,17 +62,16 @@ class DataCleaner:
     Return:
         DataFrame with removed invalid fk references
     '''
-    @staticmethod
-    def clean_foreign_keys(mainDF: pd.DataFrame, checkDF: pd.DataFrame, col: str) -> pd.DataFrame:
+    def clean_foreign_keys(self, mainDF: pd.DataFrame, checkDF: pd.DataFrame, col: str) -> pd.DataFrame:
         valid_keys = checkDF[col].unique()
         invalid_set = ~mainDF[col].isin(valid_keys)
         invalid_keys = mainDF[invalid_set][col].unique().tolist()
 
         if(len(invalid_keys) == 0):
-            print(f'All values of {col} valid')
+            self.logger.info(f'All values of {col} valid')
             return mainDF
         else:
-            print(f'{len(invalid_keys)} invalid entries found! Removing...')
+            self.logger.warning(f'{len(invalid_keys)} invalid entries found! Removing...')
             mainDF = mainDF[~invalid_set].copy()
             return mainDF
 
@@ -80,8 +86,7 @@ class DataCleaner:
     Return:
         pd.DataFrame: original dataframe with invalid rows removed
     '''
-    @staticmethod
-    def clean_data_types(df: pd.DataFrame, col: str, expected_type: type) -> pd.DataFrame:
+    def clean_data_types(self, df: pd.DataFrame, col: str, expected_type: type) -> pd.DataFrame:
         original_size = len(df)
         #TODO: move this to cleaning
         if(col not in df.columns):
@@ -107,7 +112,7 @@ class DataCleaner:
 
         removed_count = original_size-len(df)
         if removed_count > 0:
-            print(f'Removed {removed_count} rows with invalid {col} values')
+            self.logger.info(f'Removed {removed_count} rows with invalid {col} values')
 
         return df
         

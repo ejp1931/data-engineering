@@ -1,7 +1,13 @@
 import pandas as pd
 from typing import List, Set, Tuple
+
+import logging
 #Validates input quality and desired schemas
 class DataValidator:
+    #Initialize DataValitator with shared logger
+    def __init__(self, logger: logging.Logger):
+        self.logger = logger
+
     '''
     Confirms df contains necessary column
     Args:
@@ -10,11 +16,8 @@ class DataValidator:
     Return:
         pd.DataFrame: original dataframe with invalid rows removed
     '''
-    @staticmethod
-    def validate_columns(df: pd.DataFrame, col: str) -> None:
-        print('Columns: ', df.columns)
+    def validate_columns(self, df: pd.DataFrame, col: str) -> None:
         if not col in df.columns:
             raise ValueError(f'Missing required column {col}')
-        
         
             

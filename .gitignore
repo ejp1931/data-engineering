@@ -8,8 +8,12 @@ __pycache__/
 
 #data files
 data/input/*.csv
-data/output/*.csv
+data/output/cleaned_data/*.csv
+data/output/reports/*.txt
 logs/*.log
 
 #IDE
 .vscode
+
+#logging
+logs/*.csv
