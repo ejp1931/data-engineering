@@ -15,6 +15,17 @@ class Config:
     MEMBER_INFO_FILE = INPUT_DIR / "memberInfo.csv"
     MEMBER_PAID_FILE = INPUT_DIR / "memberPaidInfo.csv"
 
+    #mandatory cols and type for each table
+    MEMBER_INFO_COLS = {
+        'member_id': int,
+        'first_name': str,
+        'last_name': str
+    }
+    MEMBER_PAID_COLS = {
+        'member_id': int,
+        'paid_amount': float
+    }
+
     #deliverable outputs
     CLEAN_DATA_FILE = OUTPUT_DIR / "cleaned_member_data.csv"
     REPORT_FILE = OUTPUT_DIR / "report.txt"

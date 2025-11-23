@@ -1,17 +1,21 @@
-Healthcare ETL Pipeline Project
-MegazoneCloud D0 Technical Solution
+HEALTHCARE ETL Pipeline
 
-This project forms the beginnings of an expandable ETL data pipeline with:
+A robust and expandable solution for processing healthcare member and transaction records
 
-    Source: 
-        data/input/*.csv
-    Cleaning/Transformation/Enrichment:
-        1. memberInfo cleaned to remove duplicate users by conflicting names
-        2. memberPaidInfo cleaned by removing transactions of users not in memberInfo
-        3. Determine highest amount paid
-        4. Determine total amount paid for all users
-    Output to: 
-        data/output/
-            report.csv -> consists of highest amount paid, total amount paid, and other relevant info
-            cleaned_data.csv -> cleaned data from memberInfo and memberPaidInfo inputs
+#Overivew:
+This pipeline extracts, transforms/cleans, then loads the provided data, performing
+validation, cleaning, and transformations necessary for further analysis
 
+#Prerequisites:
+Python 3.8+
+pip package installer/manager
+pandas 2.0+
+
+#Installation:
+1. Clone Repository
+2. Install dependencies listed above
+3. Prepare data in data/input and edit config accordingly
+
+#Running:
+cd path/healthcare-etl-pipeline
+python3 -m src.pipeline
