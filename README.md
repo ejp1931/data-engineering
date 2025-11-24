@@ -18,4 +18,4 @@ pandas 2.0+
 
 #Running:
 cd path/healthcare-etl-pipeline
-python3 -m src.main
+python3 -m src.healthcare_etl.main

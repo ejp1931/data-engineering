@@ -19,5 +19,3 @@ class DataValidator:
     def validate_columns(self, df: pd.DataFrame, col: str) -> None:
         if not col in df.columns:
             raise ValueError(f'Missing required column {col}')
-        
-            

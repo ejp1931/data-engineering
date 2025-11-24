@@ -1,8 +1,4 @@
 #ETL pipeline representation handling healthcare data
-#TODO: Format output
-#TODO: save outputs to files
-#TODO: report generator
-#TODO: replace prints with proper logs
 #TODO: add more input validations (not in problem spec)
 #TODO: Add unit tests (not in problem spec)
 import pandas as pd
@@ -10,6 +6,7 @@ from pathlib import Path
 from typing import Tuple
 import csv
 import logging
+import numpy as np
 
 from .dataValidator import DataValidator
 from .dataCleaner import DataCleaner
@@ -18,6 +15,11 @@ from .config import Config
 
 class ETLPipeline:
 
+    '''
+    Constructor for ETL pipeline
+    Args:
+        Config: the configuration to use for loading and interpreting raw data and specifying output requirements
+    '''
     def __init__(self, config: Config = Config):
         #initialize config
         self.config = config
@@ -29,15 +31,17 @@ class ETLPipeline:
         fileHandler.setFormatter(formatter)
         self.logger.addHandler(fileHandler)
 
-        self.logger.info('Pipeline Instantiated')
+        self.logger.info('\nPipeline Instantiated')
         #Create validator and cleaner so logger can be shared
         self.data_validator = DataValidator(self.logger)
         self.data_cleaner = DataCleaner(self.logger)
 
-
-        
-        
-        
+    '''
+    Loads data using the ETLPipeline instance's config
+    Args:
+    Returns:
+        Tuple[pd.DataFrame, pd.DataFrame]: the two dataframes we are intending to loading in from csv using config information
+    '''
     def load_data(self) -> Tuple[pd.DataFrame, pd.DataFrame]:
         self.logger.info('Loading Data')
 
@@ -95,48 +99,60 @@ class ETLPipeline:
         for col, type in self.config.MEMBER_PAID_COLS.items():
             paid_info = self.data_cleaner.clean_data_types(paid_info, col, type)
 
-        #Check for name conflicts by member_id
-        self.logger.info('Checking for duplicate member_ids with different names')
-        member_info = self.data_cleaner.clean_name_conflicts(member_info, id_col = 'member_id', name_cols = ['first_name', 'last_name'])
 
-        #create 'full_name' column
-        member_info['full_name'] = (
-            member_info['first_name'].str.strip() + ' ' + 
-            member_info['last_name'].str.strip()
-        )
+        #Add full name column to member_info
+        member_info = self.data_cleaner.names_to_full(member_info, 'firstName', 'lastName', 'fullName')
+
+        #Add first and last name columns to paid_info
+        paid_info = self.data_cleaner.full_to_names(paid_info, 'firstName', 'lastName', 'fullName')
+        #Check for name conflicts by member_id
+        self.logger.info('Checking for naming conflicts...')
+        #Check for naming conflicts between frist, last, and full names now in both tables. Order shouldnt matter?
+        member_info, paid_info = self.data_cleaner.remove_col_conflicts(member_info, paid_info, 'memberId', 'fullName', True)
+        member_info, paid_info = self.data_cleaner.remove_col_conflicts(member_info, paid_info, 'memberId', 'firstName', True)
+        member_info, paid_info = self.data_cleaner.remove_col_conflicts(member_info, paid_info, 'memberId', 'lastName', True)
 
         #Clean member_id references in paid_info
         self.logger.info('Checking FK relationships...')
-        paid_info = self.data_cleaner.clean_foreign_keys(paid_info, member_info, 'member_id')
+        paid_info = self.data_cleaner.clean_foreign_keys(paid_info, member_info, 'memberId')
 
         #Join on member_id
         clean_data = member_info.merge(
-            paid_info[['member_id', 'paid_amount']],
-            on='member_id',
+            paid_info[['memberId', 'paidAmount']],
+            on='memberId',
             how='left'
         )
         #replace nulls with 0
-        clean_data['paid_amount'] = clean_data['paid_amount'].fillna(0)
-        return clean_data[['member_id', 'full_name', 'paid_amount']]
+        clean_data['paidAmount'] = clean_data['paidAmount'].fillna(0)
+        return clean_data[['memberId', 'fullName', 'paidAmount']]
     
+    '''
+    Saves cleaned_data to csv
+    '''
     def save_cleaned_data(self, cleaned_data: pd.DataFrame, save_path: str) -> None:
         cleaned_data.to_csv(save_path)
 
-    def generate_report(self, cleaned_data: pd.DataFrame):
+    '''
+    Generate a report.txt file (date specific in config) using a merged, cleaned_data file.
+    '''
+    def generate_and_print_report(self, cleaned_data: pd.DataFrame):
+        cleaned_data = cleaned_data.copy()
         self.logger.info('Generating Report...')
         #highest amount in a single transaction:
         self.logger.info('Building report string')
         report_to_print = f'Healthcare Data Pipeline Report: \n\n'
-        highest_paid_amount = cleaned_data.sort_values(by='paid_amount', ascending=False).iloc[0]
+        highest_paid_amount = cleaned_data.sort_values(by='paidAmount', ascending=False, inplace=False).iloc[0]
         report_to_print += f"Member of highest value transaction:\n\n{highest_paid_amount}\n\n"
 
-        total_amounts_df = cleaned_data.groupby('full_name').sum('paid_amount')
-        total_amounts_df.rename(columns={'paid_amount': 'total_amount_paid'}, inplace=True)
-        report_to_print += f"Total Amount Paid per Member: \n\n{total_amounts_df}\n\n"
+        total_amounts = cleaned_data['paidAmount'].sum()
+        report_to_print += f"Total Amount Paid: \n\n{total_amounts}\n\n"
 
         self.print_report(report_to_print)
 
-    def print_report(self, report: str):
+    '''
+    Prints the report created by generate_and_print_report above
+    '''
+    def print_report(self, report: str) -> None:
         self.logger.info('Writing report to file ')
         with open(self.config.SAVE_REPORT_PATH, 'w') as report_file:
             writer = csv.writer(report_file)
@@ -146,18 +162,30 @@ class ETLPipeline:
     #Activation method for the data pipeline
     def run(self) -> None:
         try:
+            print('Pipeline initiated and running!')
             #Load data
+            print('Loading in member info and memmber paid info...')
+            #TODO: Include another load_data() dependent on the size of the csv
+            #If CSV is too large, need a chunk-loading method
             member_info_df, member_paid_df = self.load_data()
+
             #Data Validation
+            print('Validating loaded data...')
             self.validate_data(member_info_df, member_paid_df)
+
             #clean data
+            print('Cleaning loaded data...')
             cleaned_and_merged_df = self.clean_data(member_info_df, member_paid_df)
+
             #save clean data to the output path specified in config
+            print('Saving cleaned data to ouput directory...')
             self.save_cleaned_data(cleaned_and_merged_df, self.config.SAVE_CLEANED_DATA_PATH)
+
             #generate the report using cleaned data df
-            self.generate_report(cleaned_and_merged_df)
-            #to go in report
-            print(f'Cleaned DataFrame: \n{cleaned_and_merged_df}')
+            print('Generating report...')
+            self.generate_and_print_report(cleaned_and_merged_df)
+
+            print('Process Terminated Successfully!')
         except FileNotFoundError as e:
             self.logger.critical(f"File not found, make sure config matches data directory: {e}")
         except ValueError as e:
@@ -165,6 +193,5 @@ class ETLPipeline:
         except Exception as e:
             self.logger.critical(f"Unexpected Error: {e}")
         finally:
-            self.logger.info("Process terminated")
-
+            self.logger.info("Process terminated\n\n")
     

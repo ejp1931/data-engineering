@@ -14,6 +14,3 @@ logs/*.log
 
 #IDE
 .vscode
-
-#logging
-logs/*.csv
