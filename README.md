@@ -13,9 +13,9 @@ pandas 2.0+
 
 #Installation:
 1. Clone Repository: 
-    git clone https://github.com/ejp1931/healthcare-etl-pipeline.git
+    git clone https://github.com/ejp1931/data-engineering.git
 2. Navigate into the project root:
-    cd healthcare-etl-pipeline
+    cd data-engineering
 3. Install dependencies: 
     pip install -r requirements.txt
 4. Ensure proper dependency versions:
@@ -27,8 +27,8 @@ pandas 2.0+
     memberPaidInfo.csv (memberId: int, fullName: str, paidAmount: int/float)
 
 #Running:
-cd path/healthcare-etl-pipeline
-python3 -m src.healthcare_etl.main
+    cd path/data-engineering
+    python3 -m src.healthcare_etl.main
 
 #After running:
 After a successful run, check the following directories:
@@ -39,12 +39,12 @@ After a successful run, check the following directories:
 
 #Expected Output:
     1. General running information printed to command line
-    2. Debug information printed to report_[todays-date].txt in healthcare-etl-pipeline/data/output/  reports/...
-    3. Clean data is saved to cleanedData-[todays-data].txt in healthcare-etl-pipeline/data/output/cleanedData
+    2. Debug information printed to report_[todays-date].txt in data-engineering/data/output/  reports/...
+    3. Clean data is saved to cleanedData-[todays-data].txt in data-engineering/data/output/cleanedData
 
 #Debugging:
     1. Check logs for guidance to determine where the program failed
-    2. Ensure .csv's in healthcare-etl-pipeline/data/input/... match the specified path in config.py
+    2. Ensure .csv's in data-engineering/data/input/... match the specified path in config.py
     3. Ensure MEMBER_INFO_FILE and MEMBER_PAID_FILE paths specified in config match yours
     4. Ensure MEMBER_INFO_COLS match the columns provided in the MEMBER_INFO_FILE in config
     5. Ensure MEMBER_PAID_COLS match the columns provided in the MEMBER_PAID_FILE in config
