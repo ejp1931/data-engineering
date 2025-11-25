@@ -7,7 +7,7 @@ __pycache__/
 .env/
 
 #data files
-data/input/*.csv
+#data/input/*.csv This really should be in the gitignore, however will make it easier for replication
 data/output/cleaned_data/*.csv
 data/output/reports/*.txt
 logs/*.log

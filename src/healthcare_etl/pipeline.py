@@ -42,6 +42,7 @@ class ETLPipeline:
     Returns:
         Tuple[pd.DataFrame, pd.DataFrame]: the two dataframes we are intending to loading in from csv using config information
     '''
+    #TODO: Adding a chunk_load_data method if taking in larger data sets
     def load_data(self) -> Tuple[pd.DataFrame, pd.DataFrame]:
         self.logger.info('Loading Data')
 
@@ -130,7 +131,9 @@ class ETLPipeline:
     Saves cleaned_data to csv
     '''
     def save_cleaned_data(self, cleaned_data: pd.DataFrame, save_path: str) -> None:
-        cleaned_data.to_csv(save_path)
+        self.logger.info(f'Saved cleaned_data csv to {self.config.SAVE_CLEANED_DATA_PATH}')
+        cleaned_data.to_csv(save_path, index=False)
+        print(f'Saved cleaned_data csv to {self.config.SAVE_CLEANED_DATA_PATH}')
 
     '''
     Generate a report.txt file (date specific in config) using a merged, cleaned_data file.
@@ -143,10 +146,11 @@ class ETLPipeline:
         report_to_print = f'Healthcare Data Pipeline Report: \n\n'
         highest_paid_amount = cleaned_data.sort_values(by='paidAmount', ascending=False, inplace=False).iloc[0]
         report_to_print += f"Member of highest value transaction:\n\n{highest_paid_amount}\n\n"
-
+        #total_amounts
         total_amounts = cleaned_data['paidAmount'].sum()
+        
         report_to_print += f"Total Amount Paid: \n\n{total_amounts}\n\n"
-
+        #print the finalized report string
         self.print_report(report_to_print)
 
     '''
@@ -158,6 +162,8 @@ class ETLPipeline:
             writer = csv.writer(report_file)
             for line in report.splitlines():
                 writer.writerow([line])
+        self.logger.info(f'Printed report data/output/reports directory')
+        print(f'Printed report to data/output/reports directory\n: {report}')
 
     #Activation method for the data pipeline
     def run(self) -> None:
@@ -185,13 +191,17 @@ class ETLPipeline:
             print('Generating report...')
             self.generate_and_print_report(cleaned_and_merged_df)
 
-            print('Process Terminated Successfully!')
+            self.logger.info('Process terminated successfully!')
+            print('Process Terminated Successfully!\n\n')
         except FileNotFoundError as e:
+            print(f"Input file not found! Name input files comparable to example or edit config file: {e}")
             self.logger.critical(f"File not found, make sure config matches data directory: {e}")
         except ValueError as e:
+            print(f"Error validating inputs! Make sure columns in inputs match config.py file: {e}")
             self.logger.critical(f"Validation Error, make sure config matches data provided: {e}")
         except Exception as e:
+            print("Unexpected error: {e}")
             self.logger.critical(f"Unexpected Error: {e}")
-        finally:
-            self.logger.info("Process terminated\n\n")
+
+            
     
